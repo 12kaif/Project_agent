@@ -1,0 +1,37 @@
+{
+  "2_4_3_0_0_4_0_0_0_0": {
+    "BLOCK_IP": 0.0,
+    "ALLOW": 0.0,
+    "ISOLATE_NODE": 0.0,
+    "FLAG_SUSPICIOUS": 0.0,
+    "SEND_ALERT": 0.0
+  },
+  "3_4_4_0_0_4_0_0_0_0": {
+    "BLOCK_IP": 0.0,
+    "ALLOW": 0.0,
+    "ISOLATE_NODE": 0.0,
+    "FLAG_SUSPICIOUS": 0.0,
+    "SEND_ALERT": 0.0
+  },
+  "1_4_1_0_0_0_0_0_0_0": {
+    "BLOCK_IP": 0.0,
+    "ALLOW": 0.0,
+    "ISOLATE_NODE": 0.0,
+    "FLAG_SUSPICIOUS": 0.0,
+    "SEND_ALERT": 0.0
+  },
+  "2_4_2_0_0_4_0_0_0_0": {
+    "BLOCK_IP": 0.0,
+    "ALLOW": 0.0,
+    "ISOLATE_NODE": 0.0,
+    "FLAG_SUSPICIOUS": 0.0,
+    "SEND_ALERT": 0.0
+  },
+  "3_4_3_0_0_4_0_0_0_0": {
+    "BLOCK_IP": 0.0,
+    "ALLOW": 0.0,
+    "ISOLATE_NODE": 0.0,
+    "FLAG_SUSPICIOUS": 0.0,
+    "SEND_ALERT": 0.0
+  }
+}
