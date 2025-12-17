@@ -25,12 +25,17 @@ from rl.qlearning import QLearningAgent
 from utils.logger import IDSLogger
 from utils.config import MODELS_DIR, LOGS_DIR
 from database import get_database
+from api.users_routes import router as users_router
+
+
 
 logger = IDSLogger("api_server")
 
 # Initialize FastAPI app
 app = FastAPI(title="IDS API Server", version="1.0.0")
+# ✅ INCLUDE ROUTERS ONLY AFTER app IS CREATED
 
+app.include_router(users_router)
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,

@@ -43,3 +43,24 @@
   background: #00E5FF;
 }
 
+/* ===== Cyber UI Custom Classes (ADD BELOW) ===== */
+
+@layer components {
+  .bg-cyber-card {
+    background-color: #121821;
+  }
+
+  .bg-cyber-input {
+    background-color: #0f1620;
+  }
+
+  .text-cyber-cyan {
+    color: #00e5ff;
+  }
+
+  .bg-cyber-cyan {
+    background-color: #00e5ff;
+  }
+}
+
+

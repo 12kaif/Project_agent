@@ -10,6 +10,7 @@ import Logs from './pages/Logs';
 import Settings from './pages/Settings';
 import Users from './pages/Users';
 import Login from './pages/Login';
+
 import './index.css';
 
 const PrivateRoute = ({ children }) => {

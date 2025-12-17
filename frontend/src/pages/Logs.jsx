@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useApi } from '../hooks/useApi';
 import LogViewer from '../components/LogViewer';
+import { Link } from "react-router-dom";
 
 const Logs = () => {
   const [logs, setLogs] = useState([]);
@@ -62,4 +63,11 @@ const Logs = () => {
 };
 
 export default Logs;
+
+<p>
+  Don’t have an account?{" "}
+  <Link to="/register" className="text-cyber-cyan">
+    Sign up
+  </Link>
+</p>
 

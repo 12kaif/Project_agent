@@ -67,6 +67,18 @@ export const apiMethods = {
     return response.data;
   },
 
+  // Register
+register: async (data) => {
+  const response = await api.post("/users/create", {
+    username: data.username,
+    password: data.password,
+    email: data.email,
+    role: "analyst", // default role
+  });
+  return response.data;
+},
+
+
   // Threats
   getLatestThreats: async () => {
     const response = await api.get('/threats/latest');
