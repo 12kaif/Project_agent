@@ -88,6 +88,30 @@ class IDSDatabase:
                     created_at TEXT DEFAULT CURRENT_TIMESTAMP
                 )
             """)
+            #logs table
+            # System logs table
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+        level TEXT NOT NULL,
+        source TEXT NOT NULL,
+        message TEXT NOT NULL,
+        timestamp TEXT NOT NULL
+    )
+""")
+
+            
+#settings table
+            cursor.execute("""
+    CREATE TABLE IF NOT EXISTS settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        detection_threshold REAL DEFAULT 0.7,
+        auto_retraining INTEGER DEFAULT 1,
+        action_policy TEXT DEFAULT 'aggressive',
+        log_retention INTEGER DEFAULT 30,
+        updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )
+""")
             
             # Add alert management columns if they don't exist (for existing databases)
             try:
@@ -119,6 +143,11 @@ class IDSDatabase:
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_alerts_ip ON alerts(ip)")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_alerts_timestamp ON alerts(timestamp)")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_alerts_severity ON alerts(severity)")
+            cursor.execute("""
+    INSERT OR IGNORE INTO settings
+    (id, detection_threshold, auto_retraining, action_policy, log_retention)
+    VALUES (1, 0.7, 1, 'aggressive', 30)
+""")
             
             conn.commit()
             logger.info(f"Database initialized at {self.db_path}")
@@ -366,27 +395,27 @@ class IDSDatabase:
             return False
     
     def create_user(self, username: str, password: str, role: str = "analyst", email: Optional[str] = None) -> int:
-        """
-        Create a new user
-        
-        Args:
-            username: Username
-            password: Plain text password
-            role: User role (admin, analyst, viewer)
-            email: Optional email address
-            
-        Returns:
-            User ID
-        """
+        """Create a new user"""
+
         with self.get_connection() as conn:
             cursor = conn.cursor()
+
+        # Check if username already exists
+            cursor.execute("SELECT id FROM users WHERE username = ?", (username,))
+            if cursor.fetchone():
+                raise ValueError("Username already exists")
+
             password_hash = self.hash_password(password)
+
             cursor.execute("""
-                INSERT INTO users (username, password_hash, role, email, is_active)
-                VALUES (?, ?, ?, ?, 1)
-            """, (username, password_hash, role, email))
+            INSERT INTO users (username, password_hash, role, email, is_active)
+            VALUES (?, ?, ?, ?, 1)
+        """, (username, password_hash, role, email))
+
             logger.info(f"User created: {username} (role: {role})")
             return cursor.lastrowid
+
+
     
     def get_user_by_username(self, username: str) -> Optional[Dict]:
         """
@@ -619,15 +648,15 @@ class IDSDatabase:
             return cursor.rowcount > 0
     
     def delete_user(self, user_id: int) -> bool:
-        """Soft delete user (set is_active = 0)"""
+        """Hard delete user"""
         with self.get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute("""
-                UPDATE users
-                SET is_active = 0
-                WHERE id = ?
-            """, (user_id,))
+            DELETE FROM users
+            WHERE id = ?
+        """, (user_id,))
             return cursor.rowcount > 0
+
     
     def get_user_by_id(self, user_id: int) -> Optional[Dict]:
         """Get user by ID"""
@@ -642,6 +671,66 @@ class IDSDatabase:
             if row:
                 return dict(row)
             return None
+        
+    def get_settings(self) -> Dict:
+        """Fetch IDS system settings"""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+            SELECT detection_threshold, auto_retraining, action_policy, log_retention
+            FROM settings WHERE id = 1
+             """)
+            row = cursor.fetchone()
+        return dict(row) if row else {}
+    
+    def update_settings(self, settings: Dict) -> bool:
+        """Update IDS system settings"""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+        UPDATE settings SET
+            detection_threshold = ?,
+            auto_retraining = ?,
+            action_policy = ?,
+            log_retention = ?,
+            updated_at = ?
+        WHERE id = 1
+    """, (
+            settings["detection_threshold"],
+            int(settings["auto_retraining"]),
+            settings["action_policy"],
+            settings["log_retention"],
+            datetime.now().isoformat()
+        ))
+        return cursor.rowcount > 0
+    
+    def add_log(self, level: str, source: str, message: str):
+        """Store system log in database"""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                INSERT INTO logs (level, source, message, timestamp)
+                VALUES (?, ?, ?, ?)
+            """, (
+                level,
+                source,
+                message,
+                datetime.now().isoformat()
+            ))
+    def get_logs(self, limit: int = 100):
+        """Fetch system logs"""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                SELECT * FROM logs
+                ORDER BY timestamp DESC
+                LIMIT ?
+            """, (limit,))
+            rows = cursor.fetchall()
+            return [dict(row) for row in rows]
+
+
+
 
 # Global database instance
 _db_instance = None

@@ -57,6 +57,13 @@ ids_system = None
 db = get_database()  # Initialize database
 websocket_connections: List[WebSocket] = []
 
+def log_to_db(level: str, message: str):
+    try:
+        db.add_log(level=level, source="api_server", message=message)
+    except Exception as e:
+        logger.error(f"Failed to write log to DB: {e}")
+
+
 # Callback function for IDS system to send threats
 def on_threat_detected(threat_data: Dict):
     """Callback function called when IDS detects a threat"""
@@ -170,6 +177,8 @@ async def login(request: LoginRequest):
             token = f"token-{user['id']}-{int(time.time())}"
             
             logger.info(f"User logged in: {user['username']} (role: {user['role']})")
+            log_to_db("INFO", f"User logged in: {user['username']}")
+
             
             return {
                 "token": token,
@@ -190,33 +199,32 @@ async def login(request: LoginRequest):
 
 @app.post("/api/users/create")
 async def create_user(request: CreateUserRequest):
-    """Create a new user (admin only in production)"""
     try:
-        # Check if username already exists
-        existing_user = db.get_user_by_username(request.username)
-        if existing_user:
-            raise HTTPException(status_code=400, detail="Username already exists")
-        
-        # Create user
         user_id = db.create_user(
             username=request.username,
             password=request.password,
             role=request.role,
             email=request.email
         )
-        
+
         logger.info(f"New user created: {request.username} (role: {request.role})")
-        
+        log_to_db("INFO", f"User created: {request.username}")
+
         return {
             "message": "User created successfully",
             "user_id": user_id,
             "username": request.username
         }
-    except HTTPException:
-        raise
+
+    except ValueError as ve:
+        # 🔑 THIS IS THE FIX
+        logger.warning(f"User creation failed: {ve}")
+        raise HTTPException(status_code=400, detail=str(ve))
+
     except Exception as e:
         logger.error(f"Error creating user: {e}")
         raise HTTPException(status_code=500, detail="Internal server error")
+
 
 @app.get("/api/users")
 async def get_users():
@@ -419,23 +427,40 @@ async def get_logs(limit: int = 100):
     logs.sort(key=lambda x: x.get('timestamp', ''), reverse=True)
     return logs[:limit]
 
+@app.get("/api/logs/db")
+async def get_logs_from_db(limit: int = 100):
+    try:
+        return db.get_logs(limit=limit)
+    except Exception as e:
+        logger.error(f"Error fetching DB logs: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch logs")
+
+
 @app.get("/api/settings")
 async def get_settings():
-    """Get current settings"""
-    from utils.config import DETECTION_THRESHOLD, RETRAIN_INTERVAL_HOURS, MIN_SAMPLES_FOR_RETRAIN
+    db = get_database()
+    settings = db.get_settings()
+
     return {
-        "detectionThreshold": DETECTION_THRESHOLD,
-        "autoRetraining": True,
-        "actionPolicy": "aggressive",
-        "logRetention": 30
+        "detectionThreshold": settings["detection_threshold"],
+        "autoRetraining": bool(settings["auto_retraining"]),
+        "actionPolicy": settings["action_policy"],
+        "logRetention": settings["log_retention"],
     }
+
 
 @app.post("/api/settings/update")
 async def update_settings(settings: SettingsUpdate):
-    """Update settings"""
-    # In a real system, this would update the config
-    logger.info(f"Settings update requested: {settings.dict()}")
-    return {"success": True, "message": "Settings updated"}
+    db = get_database()
+    db.update_settings({
+        "detection_threshold": settings.detectionThreshold,
+        "auto_retraining": settings.autoRetraining,
+        "action_policy": settings.actionPolicy,
+        "log_retention": settings.logRetention
+    })
+
+    return {"success": True, "message": "Settings saved"}
+
 
 # Alert Management Endpoints
 @app.post("/api/alerts/{alert_id}/update")
@@ -705,6 +730,11 @@ def add_threat_to_history(threat_data: Dict):
     try:
         db.add_threat(threat_entry)
         db.add_alert(threat_entry)  # Alerts are the same as threats
+        log_to_db(
+    "WARNING",
+    f"Threat detected from IP {threat_entry['ip']} with severity {threat_entry['severity']}"
+)
+
         logger.debug(f"Saved threat to database: {threat_entry['ip']}")
     except Exception as e:
         logger.error(f"Error saving to database: {e}")
@@ -725,11 +755,14 @@ def add_threat_to_history(threat_data: Dict):
 async def startup_event():
     """Initialize on startup"""
     logger.info("API Server starting...")
+    log_to_db("INFO", "API Server starting")
     logger.info(f"Database initialized at: {db.db_path}")
+    log_to_db("INFO", "Database initialized")
     logger.info(f"Threats in database: {db.get_threat_count()}")
     logger.info(f"Alerts in database: {db.get_alert_count()}")
     
     initialize_ids_system()
+    log_to_db("INFO", "IDS System initialized")
     
     # Start IDS system in background (don't await - let it run separately)
     if ids_system:

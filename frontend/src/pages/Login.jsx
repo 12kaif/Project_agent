@@ -96,6 +96,17 @@ const Login = () => {
             >
               {loading ? 'Signing in...' : 'LOGIN'}
             </button>
+            {/* Register Link */}
+<p className="text-sm text-center text-cyber-gray mt-6">
+  Don’t have an account?{" "}
+  <span
+    onClick={() => navigate("/register")}
+    className="text-cyber-cyan hover:underline cursor-pointer"
+  >
+    Create account
+  </span>
+</p>
+
           </form>
         </div>
       </div>

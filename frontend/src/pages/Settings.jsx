@@ -12,14 +12,17 @@ const Settings = () => {
   });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+const { data: settingsData } = useApi('/settings', { autoFetch: true });
 
-  const { data: settingsData } = useApi('/settings', { autoFetch: true });
+
+
 
   useEffect(() => {
-    if (settingsData) {
-      setSettings(settingsData);
-    }
-  }, [settingsData]);
+  if (settingsData && !saving) {
+    setSettings(settingsData);
+  }
+}, [settingsData]);
+
 
   const handleSave = async () => {
     setSaving(true);

@@ -110,9 +110,11 @@ register: async (data) => {
   },
 
   updateSettings: async (settings) => {
-    const response = await api.post('/settings/update', settings);
-    return response.data;
-  },
+  const res = await api.post('/settings/update', settings);
+  return res.data;
+},
+
+
 };
 
 export default api;

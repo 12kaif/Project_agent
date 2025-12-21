@@ -9,6 +9,7 @@ import Agents from './pages/Agents';
 import Logs from './pages/Logs';
 import Settings from './pages/Settings';
 import Users from './pages/Users';
+import Register from "./pages/Register";
 import Login from './pages/Login';
 
 import './index.css';
@@ -51,14 +52,46 @@ const AppLayout = ({ children }) => {
   );
 };
 
+const PublicRoute = ({ children }) => {
+  const { isAuthenticated } = useAuth();
+  return isAuthenticated ? <Navigate to="/dashboard" /> : children;
+};
+
+
 function App() {
   return (
     <AuthProvider>
       <Router>
         <Routes>
-          <Route path="/login" element={<Login />} />
           <Route
-            path="/" element={
+  path="/"
+  element={
+    <PublicRoute>
+      <Register />
+    </PublicRoute>
+  }
+/>
+
+<Route
+  path="/register"
+  element={
+    <PublicRoute>
+      <Register />
+    </PublicRoute>
+  }
+/>
+
+<Route
+  path="/login"
+  element={
+    <PublicRoute>
+      <Login />
+    </PublicRoute>
+  }
+/>
+
+          <Route
+            path="/dashboard" element={
               <PrivateRoute>
                 <AppLayout>
                   <Dashboard />
